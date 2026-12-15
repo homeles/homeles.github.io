@@ -1,0 +1,40 @@
+baseURL = "https://homeles.github.io/"
+locale = "en-US"
+title = "Oscar Romero"
+enableRobotsTXT = true
+capitalizeListTitles = false
+
+[params]
+  description = "Short write-ups and guides for the tools I build."
+  author = "Oscar Romero"
+  github = "homeles"
+
+[permalinks]
+  posts = "/:year/:contentbasename/"
+
+[taxonomies]
+  tag = "tags"
+
+[markup.highlight]
+  noClasses = false
+
+[markup.goldmark.renderer]
+  unsafe = false
+
+[menus]
+  [[menus.main]]
+    name = "Posts"
+    pageRef = "/posts"
+    weight = 10
+  [[menus.main]]
+    name = "Tags"
+    pageRef = "/tags"
+    weight = 20
+  [[menus.main]]
+    name = "About"
+    pageRef = "/about"
+    weight = 30
+  [[menus.main]]
+    name = "RSS"
+    url = "/index.xml"
+    weight = 40
