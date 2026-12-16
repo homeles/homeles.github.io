@@ -1,12 +1,8 @@
 {{ define "main" }}
-<h1>{{ .Title }}</h1>
+<h1>{{ if eq .Kind "term" }}<span class="muted">Tag:</span> {{ end }}{{ .Title }}</h1>
 {{ .Content }}
 {{ if eq .Kind "taxonomy" }}
-<ul class="tags">
-  {{ range .Data.Terms.ByCount }}
-  <li><a href="{{ .Page.RelPermalink }}">{{ .Page.Title }}</a> ({{ .Count }})</li>
-  {{ end }}
-</ul>
+  {{ partial "tag-pills.html" (dict "entries" .Data.Terms.ByCount "counts" true) }}
 {{ else }}
   {{ partial "post-list.html" .Pages }}
 {{ end }}

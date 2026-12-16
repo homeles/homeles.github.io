@@ -1,5 +1,11 @@
 {{ define "main" }}
-<p class="intro">{{ site.Params.description }}</p>
+<section class="hero">
+  <h1>Notes on the tools I build</h1>
+  <p>{{ site.Params.tagline }}</p>
+  {{ with site.Taxonomies.tags }}
+  {{ partial "tag-pills.html" (dict "entries" (first 10 .ByCount) "counts" false) }}
+  {{ end }}
+</section>
 {{ $posts := where site.RegularPages "Section" "posts" }}
 {{ with $posts }}
   {{ partial "post-list.html" . }}

@@ -1,0 +1,21 @@
+{{- /*
+  Tag pills. Each tag gets a fixed hue from a hash of its name, so a tag has
+  the same color everywhere and new tags need no configuration.
+  Context: a slice of term pages (.GetTerms "tags"),
+  or dict "entries" (taxonomy.ByCount) "counts" BOOL for tag lists.
+*/ -}}
+{{- $items := slice -}}
+{{- $counts := false -}}
+{{- if reflect.IsMap . -}}
+  {{- $counts = .counts -}}
+  {{- range .entries }}{{ $items = $items | append (dict "p" .Page "n" .Count) }}{{ end -}}
+{{- else -}}
+  {{- range . }}{{ $items = $items | append (dict "p" . "n" 0) }}{{ end -}}
+{{- end -}}
+{{- with $items -}}
+<ul class="tags">
+  {{- range . -}}
+  <li><a class="tag" href="{{ .p.RelPermalink }}" style="--h: {{ mod (hash.FNV32a .p.Data.Term) 360 }}">{{ .p.LinkTitle }}{{ if $counts }}<span class="count">{{ .n }}</span>{{ end }}</a></li>
+  {{- end -}}
+</ul>
+{{- end -}}

@@ -5,8 +5,9 @@
   <p class="meta">
     <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "January 2, 2006" }}</time>
     {{ with .Params.repo }} · <a href="https://github.com/{{ . }}">{{ . }}</a>{{ end }}
-    {{ with .GetTerms "tags" }} · {{ range $i, $t := . }}{{ if $i }}, {{ end }}<a href="{{ $t.RelPermalink }}">{{ $t.LinkTitle }}</a>{{ end }}{{ end }}
+    · {{ .ReadingTime }} min read
   </p>
+  {{ partial "tag-pills.html" (.GetTerms "tags") }}
   {{ end }}
   {{ .Content }}
 </article>

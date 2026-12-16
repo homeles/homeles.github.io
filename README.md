@@ -12,7 +12,7 @@ hugo server -D                            # preview at http://localhost:1313, dr
 scripts/check-prose.sh                    # same check CI runs
 ```
 
-Put images next to `index.md` in the post folder and reference them by file name. Set `draft: false` and open a pull request. Merging to `main` publishes the post.
+Put images next to `index.md` in the post folder and reference them by file name. The home page card uses `cover.png` (1200×628, also the social preview), or the file named in `thumbnail:`, or the first PNG or JPEG in the folder. A post without images gets a colored panel with its first tag. Tags get a color from their name, so new tags need no setup. Set `draft: false` and open a pull request. Merging to `main` publishes the post.
 
 ## Preview a pull request
 
