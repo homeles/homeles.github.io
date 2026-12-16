@@ -1,0 +1,5 @@
+{{- if eq hugo.Environment "preview" -}}
+<div class="preview-banner" role="note">
+  Preview{{ with site.Params.previewPR }} of <a href="https://github.com/{{ site.Params.github }}/{{ site.Params.github }}.github.io/pull/{{ . }}">pull request #{{ . }}</a>{{ end }}. Drafts and future posts are shown. Not published.
+</div>
+{{- end -}}

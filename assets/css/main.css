@@ -79,3 +79,16 @@ blockquote { margin: 1rem 0; padding: 0 1rem; color: var(--muted); border-left: 
 
 table { border-collapse: collapse; display: block; overflow-x: auto; }
 th, td { border: 1px solid var(--border); padding: 0.35rem 0.75rem; text-align: left; }
+
+.preview-banner {
+  margin: -2rem -1.25rem 2rem;
+  padding: 0.5rem 1.25rem;
+  background: #fff8c5;
+  color: #3b2300;
+  border-bottom: 1px solid #d4a72c;
+  font-size: 0.875rem;
+}
+.preview-banner a { color: inherit; text-decoration: underline; }
+@media (prefers-color-scheme: dark) {
+  .preview-banner { background: #3b2e00; color: #f2cc60; border-color: #9e6a03; }
+}
