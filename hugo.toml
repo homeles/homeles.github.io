@@ -6,6 +6,7 @@ capitalizeListTitles = false
 
 [params]
   description = "Short write-ups and guides for the tools I build."
+  tagline = "Short posts about the tools I build for GitHub migrations, Actions, and DevOps, and guides for problems I hit."
   author = "Oscar Romero"
   github = "homeles"
 

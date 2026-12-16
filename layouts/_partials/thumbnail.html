@@ -1,0 +1,18 @@
+{{- /*
+  The card image of a post: the page resource named in front matter
+  `thumbnail`, else cover.*, else the first PNG or JPEG in the bundle.
+  Cropped to 1.91:1 (the Open Graph shape) and converted to WebP.
+  Posts without an image get a tinted panel with the first tag.
+*/ -}}
+{{- $p := . -}}
+{{- $img := "" -}}
+{{- with $p.Params.thumbnail }}{{ $img = $p.Resources.Get . }}{{ end -}}
+{{- if not $img }}{{ $img = $p.Resources.GetMatch "cover.*" }}{{ end -}}
+{{- if not $img }}{{ $img = index ($p.Resources.Match "*.{png,jpg,jpeg}") 0 }}{{ end -}}
+{{- if and $img (in (slice "png" "jpeg") $img.MediaType.SubType) -}}
+  {{- $t := $img.Process "fill 640x335 TopLeft webp q80" -}}
+  <img src="{{ $t.RelPermalink }}" width="{{ $t.Width }}" height="{{ $t.Height }}" alt="" loading="lazy" decoding="async">
+{{- else -}}
+  {{- $tag := index ($p.GetTerms "tags") 0 -}}
+  <span class="thumb-fallback" style="--h: {{ with $tag }}{{ mod (hash.FNV32a .Data.Term) 360 }}{{ else }}212{{ end }}">{{ with $tag }}{{ .LinkTitle }}{{ else }}{{ substr $p.Title 0 1 }}{{ end }}</span>
+{{- end -}}
