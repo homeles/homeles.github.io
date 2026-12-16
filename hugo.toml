@@ -18,6 +18,10 @@ capitalizeListTitles = false
 [markup.highlight]
   noClasses = false
 
+[markup.goldmark.parser]
+  # Lets the image render hook emit a <figure> outside a <p>.
+  wrapStandAloneImageWithinParagraph = false
+
 [markup.goldmark.renderer]
   unsafe = false
 

@@ -1,0 +1,22 @@
+{{- /*
+  Returns a dict with src, w and h for an image in a page bundle.
+  PNG and JPEG are converted to WebP and resized to at most 1344px wide
+  (2x the text column), so the original file is not published.
+  SVG and animated WebP are published as they are.
+*/ -}}
+{{- $r := . -}}
+{{- $out := dict -}}
+{{- $type := $r.MediaType.SubType -}}
+{{- if in (slice "png" "jpeg") $type -}}
+  {{- $p := $r -}}
+  {{- if gt $r.Width 1344 }}{{ $p = $r.Process "resize 1344x webp q85 picture" }}{{ else }}{{ $p = $r.Process "webp q85 picture" }}{{ end -}}
+  {{- $out = dict "src" $p.RelPermalink "w" $p.Width "h" $p.Height -}}
+{{- else if eq $type "svg" -}}
+  {{- $out = dict "src" $r.RelPermalink -}}
+  {{- with findRESubmatch `viewBox="0 0 (\d+) (\d+)"` $r.Content 1 -}}
+    {{- $out = merge $out (dict "w" (index . 0 1) "h" (index . 0 2)) -}}
+  {{- end -}}
+{{- else -}}
+  {{- $out = dict "src" $r.RelPermalink "w" $r.Width "h" $r.Height -}}
+{{- end -}}
+{{- return $out -}}
