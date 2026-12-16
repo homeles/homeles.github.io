@@ -1,24 +1,31 @@
 name: Build and deploy
 
+# One GitHub Pages site holds production and the previews:
+#   https://homeles.github.io/                 main
+#   https://homeles.github.io/preview/pr-N/    open pull request N, drafts included
+# Every deployment rebuilds main and all open pull requests, so a push to
+# main keeps the previews, and closing a pull request removes its preview.
+
 on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 env:
   HUGO_VERSION: 0.172.3
 
 jobs:
-  build:
+  check:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    concurrency:
+      group: check-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -26,38 +33,115 @@ jobs:
         run: scripts/check-prose.sh
 
       - name: Install Hugo
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/hugo.deb" \
-            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.deb"
-          sudo dpkg -i "$RUNNER_TEMP/hugo.deb"
+        run: scripts/install-hugo.sh
+
+      - name: Build as production
+        run: hugo --gc --minify --panicOnWarning --destination "$RUNNER_TEMP/check"
+
+  deploy:
+    needs: check
+    # Fork pull requests get a check but no preview: their code would run with Pages write access.
+    if: >-
+      !cancelled() && (needs.check.result == 'success' || needs.check.result == 'skipped') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      pull-requests: write
+    environment:
+      name: github-pages
+      url: ${{ steps.url.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A closed pull request has no merge ref to check out. Build with main's scripts.
+          ref: ${{ github.event.action == 'closed' && 'main' || '' }}
+
+      - name: Install Hugo
+        run: scripts/install-hugo.sh
 
       - name: Configure Pages
         id: pages
-        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Build
+      - name: Fetch main and open pull requests
+        id: prs
         env:
-          HUGO_ENVIRONMENT: production
-        run: hugo --gc --minify --panicOnWarning --baseURL "${{ steps.pages.outputs.base_url || 'https://homeles.github.io' }}/"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 50 \
+            --json number,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .number' | sort -n | xargs)
+          echo "Open pull requests: ${prs:-none}"
+          refspecs=(+refs/heads/main:refs/remotes/origin/main)
+          for pr in $prs; do
+            refspecs+=("+refs/pull/$pr/head:refs/remotes/pull/$pr/head")
+            # GitHub has no merge ref while a pull request has conflicts. The build falls back to head.
+            if git ls-remote --exit-code origin "refs/pull/$pr/merge" >/dev/null; then
+              refspecs+=("+refs/pull/$pr/merge:refs/remotes/pull/$pr/merge")
+            fi
+          done
+          git fetch --no-tags --depth=1 origin "${refspecs[@]}"
+          echo "list=$prs" >> "$GITHUB_OUTPUT"
+
+      - name: Build production and previews
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}/
+          PREVIEW_PRS: ${{ steps.prs.outputs.list }}
+        run: scripts/build-pages.sh public
 
       - name: Upload artifact
-        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ./public
 
-  deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Deployment URL
+        id: url
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          url="$PAGE_URL"
+          if [ -n "$PR" ] && [ "$ACTION" != closed ] && [ -f "public/preview/pr-$PR/index.html" ]; then
+            url="${PAGE_URL%/}/preview/pr-$PR/"
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Comment the preview link
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+          URL: ${{ steps.url.outputs.url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          marker='<!-- pages-preview -->'
+          if [ "$ACTION" = closed ]; then
+            body="$marker
+          The preview of this pull request was removed."
+          elif [ -f "public/preview/pr-$PR/index.html" ]; then
+            body="$marker
+          Preview: $URL
+
+          Built from ${SHA:0:7}. Drafts and future-dated posts are included. Search engines don't index it. Closing the pull request removes it."
+          else
+            body="$marker
+          The preview didn't build. See the **Build production and previews** step in [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+          fi
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" >/dev/null
+          fi

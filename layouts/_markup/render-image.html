@@ -1,0 +1,30 @@
+{{- /*
+  Block images become a figure that links to the full-size image, so readers
+  on a phone can tap to zoom. The image title becomes the caption.
+  Optional page resources next to NAME.EXT:
+    NAME-dark.EXT         shown when the reader uses dark mode
+    NAME-still.png        shown instead of an animation when the reader asks for reduced motion
+    NAME-dark-still.png   the same, in dark mode
+*/ -}}
+{{- $r := .Page.Resources.Get .Destination -}}
+{{- if not $r }}{{ errorf "%s: image %q is not in the page bundle" .Page.File.Path .Destination }}{{ end -}}
+{{- $ext := path.Ext $r.Name -}}
+{{- $base := strings.TrimSuffix $ext $r.Name -}}
+{{- $img := partial "image.html" $r -}}
+{{- $sources := slice -}}
+{{- with .Page.Resources.Get (printf "%s-dark-still.png" $base) }}{{ $sources = $sources | append (dict "img" (partial "image.html" .) "media" "(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)") }}{{ end -}}
+{{- with .Page.Resources.Get (printf "%s-still.png" $base) }}{{ $sources = $sources | append (dict "img" (partial "image.html" .) "media" "(prefers-reduced-motion: reduce)") }}{{ end -}}
+{{- with .Page.Resources.Get (printf "%s-dark%s" $base $ext) }}{{ $sources = $sources | append (dict "img" (partial "image.html" .) "media" "(prefers-color-scheme: dark)") }}{{ end -}}
+{{- $loading := cond (eq .Ordinal 0) `fetchpriority="high"` `loading="lazy"` -}}
+{{- if .IsBlock -}}
+<figure>
+  <a href="{{ $img.src }}">
+  {{- if $sources }}<picture>{{ range $sources }}<source srcset="{{ .img.src }}" media="{{ .media }}" width="{{ .img.w }}" height="{{ .img.h }}">{{ end }}{{ end -}}
+  <img src="{{ $img.src }}" alt="{{ .PlainText }}"{{ with $img.w }} width="{{ . }}"{{ end }}{{ with $img.h }} height="{{ . }}"{{ end }} {{ $loading | safeHTMLAttr }} decoding="async">
+  {{- if $sources }}</picture>{{ end -}}
+  </a>
+  {{- with .Title }}<figcaption>{{ . | markdownify }}</figcaption>{{ end -}}
+</figure>
+{{- else -}}
+<img src="{{ $img.src }}" alt="{{ .PlainText }}"{{ with $img.w }} width="{{ . }}"{{ end }}{{ with $img.h }} height="{{ . }}"{{ end }} loading="lazy" decoding="async">
+{{- end -}}

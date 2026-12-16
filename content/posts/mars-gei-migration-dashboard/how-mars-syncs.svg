@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-labelledby="t d">
+  <title id="t">How MARS keeps migration data current</title>
+  <desc id="d">MARS reads the GitHub API on two schedules: a live check every minute while migrations run, and an optional daily full sync. It stores migrations and logs in MongoDB and pushes each change to the browser.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+    .bg { fill: #ffffff; }
+    .lbl { font-size: 17px; font-weight: 600; fill: #1f2328; }
+    .sub { font-size: 14px; fill: #59636e; }
+    .tag { font-size: 13px; font-weight: 600; fill: #59636e; }
+    .gh { fill: #f6f8fa; stroke: #818b98; stroke-width: 1.5; }
+    .mars { fill: #fff1e5; stroke: #e16f24; stroke-width: 1.5; }
+    .step { fill: #ffffff; stroke: #d1d9e0; stroke-width: 1.5; }
+    .db { fill: #ddf4ff; stroke: #0969da; stroke-width: 1.5; }
+    .ui { fill: #dafbe1; stroke: #1a7f37; stroke-width: 1.5; }
+    .edge { stroke: #59636e; stroke-width: 2; fill: none; }
+    .head { fill: #59636e; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0d1117; }
+      .lbl { fill: #e6edf3; }
+      .sub, .tag { fill: #9198a1; }
+      .gh { fill: #151b23; stroke: #656c76; }
+      .mars { fill: #2a1708; stroke: #f0883e; }
+      .step { fill: #0d1117; stroke: #3d444d; }
+      .db { fill: #0c2d4d; stroke: #4493f8; }
+      .ui { fill: #0f2d18; stroke: #3fb950; }
+      .edge { stroke: #9198a1; }
+      .head { fill: #9198a1; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path class="head" d="M0 0 L10 5 L0 10 z"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="880" height="420"/>
+
+  <!-- connectors -->
+  <path class="edge" d="M196 132 H284" marker-end="url(#arrow)"/>
+  <path class="edge" d="M196 246 H284" marker-end="url(#arrow)"/>
+  <path class="edge" d="M596 189 H670" marker-end="url(#arrow)"/>
+  <path class="edge" d="M440 304 V338" marker-end="url(#arrow)"/>
+
+  <!-- GitHub -->
+  <rect class="gh" x="20" y="96" width="176" height="186" rx="10"/>
+  <text class="lbl" x="40" y="130">GitHub API</text>
+  <text class="sub" x="40" y="156">GraphQL, read only</text>
+  <text class="sub" x="40" y="180">5,000 points per</text>
+  <text class="sub" x="40" y="200">hour per token</text>
+
+  <!-- MARS server -->
+  <rect class="mars" x="284" y="30" width="312" height="274" rx="12"/>
+  <text class="lbl" x="306" y="62">MARS server</text>
+
+  <rect class="step" x="306" y="80" width="268" height="100" rx="8"/>
+  <text class="lbl" x="324" y="108">Live check</text>
+  <text class="sub" x="324" y="132">Every minute while</text>
+  <text class="sub" x="324" y="152">migrations run</text>
+  <text class="tag" x="324" y="170">1 point per 100 migrations</text>
+
+  <rect class="step" x="306" y="194" width="268" height="92" rx="8"/>
+  <text class="lbl" x="324" y="222">Full sync (optional)</text>
+  <text class="sub" x="324" y="246">Daily: re-reads the history</text>
+  <text class="sub" x="324" y="266">of every tracked organization</text>
+
+  <!-- storage -->
+  <rect class="db" x="670" y="132" width="190" height="114" rx="10"/>
+  <text class="lbl" x="690" y="166">MongoDB</text>
+  <text class="sub" x="690" y="192">Migrations and logs,</text>
+  <text class="sub" x="690" y="212">kept after GitHub's</text>
+  <text class="sub" x="690" y="232">link expires</text>
+
+  <!-- browser -->
+  <rect class="ui" x="330" y="338" width="220" height="64" rx="10"/>
+  <text class="lbl" x="350" y="366">Your browser</text>
+  <text class="sub" x="350" y="388">Gets each change pushed</text>
+</svg>

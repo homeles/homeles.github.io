@@ -14,6 +14,14 @@ scripts/check-prose.sh                    # same check CI runs
 
 Put images next to `index.md` in the post folder and reference them by file name. Set `draft: false` and open a pull request. Merging to `main` publishes the post.
 
+## Preview a pull request
+
+Each pull request from a branch in this repository gets a preview at `https://homeles.github.io/preview/pr-N/`. The workflow comments the link on the pull request and updates it on every push. The preview includes drafts and future-dated posts, shows a yellow banner, and has `noindex` so search engines skip it. Closing the pull request removes it.
+
+Pages serves one site per repository, so every deployment rebuilds `main` and all open pull requests ([`scripts/build-pages.sh`](scripts/build-pages.sh)). A pull request that doesn't build loses its preview but doesn't block the others. Pull requests from forks get the check but no preview.
+
+The previews are public to anyone who has the URL.
+
 Read [WRITING.md](WRITING.md) before writing.
 
 ## Layout
@@ -25,5 +33,6 @@ Read [WRITING.md](WRITING.md) before writing.
 | `layouts/` | HTML templates |
 | `assets/css/` | Styles and code highlighting |
 | `scripts/check-prose.sh` | Prose check run in CI |
+| `scripts/build-pages.sh` | Builds production and the previews into one Pages site |
 
 You need Hugo 0.146 or later locally. CI pins the version in the workflow.
